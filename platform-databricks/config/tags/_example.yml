@@ -1,0 +1,19 @@
+####################################
+# Azure Resource Tags - EXAMPLE    #
+####################################
+# Copy this file as {environment}.yml (e.g. dev.yml, prod.yml).
+# Keys are arbitrary — use whatever casing your Azure Policy enforces.
+# If this file is absent for an environment, no tags are applied.
+#
+# Value forms:
+#   plain string:               "my-value"
+#   required env var:           { env: "MY_ENV_VAR" }
+#   env var with fallback:      { env: "MY_ENV_VAR", default: "fallback" }
+
+tags:
+  Environment:  { env: "TARGET_ENVIRONMENT" }
+  ProjectId:    "00000000-0000-0000-0000-000000000000"
+  ProjectName:  "My Project"
+  SystemOwner:  { env: "ARM_CLIENT_ID" }
+  BusinessUnit: "My Unit"
+  Country:      "Global"

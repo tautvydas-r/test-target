@@ -1,0 +1,103 @@
+[project]
+site_name = "GDAI DB Platform Foundation Accelerator Documentation"
+site_description = "Infrastructure-as-Code documentation for Azure Databricks deployments"
+site_author = "Twoday Global Data & AI"
+repo_url = "https://github.com/Twoday-GDAI/GDAI-DB-PLATFORM-FOUNDATION"
+repo_name = "GDAI-FT-DB-PLATFORM-FOUNDATION"
+extra_css = ["stylesheets/twoday.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Architecture" = [
+    { "Overview" = "architecture/overview.md" },
+    { "Components" = "architecture/components.md" },
+  ]},
+  { "Getting Started" = [
+    { "Internal Guide" = "getting-started/internal.md" },
+    { "Prerequisites" = "getting-started/prerequisites.md" },
+    { "Local Development Setup" = "getting-started/local-setup.md" },
+    { "Deployment Guide" = "getting-started/deployment.md" },
+  ]},
+  { "Configuration" = [
+    { "Workspace Configuration" = "configuration/workspace-config.md" },
+    { "Domain Configuration" = "configuration/domain-config.md" },
+  ]},
+  { "CI/CD" = [
+    { "Overview" = "ci-cd/overview.md" },
+    { "GitHub Actions Setup" = "ci-cd/github-actions-setup.md" },
+    { "Azure DevOps Setup" = "ci-cd/azure-devops-setup.md" },
+    { "Quick Reference" = "ci-cd/quick-reference.md" },
+  ]},
+  { "Troubleshooting" = "troubleshooting.md" },
+]
+
+[project.theme]
+variant = "modern"
+logo = "visuals/twoday-wordmark-RGB_WHITE.png"
+features = [
+  "navigation.tabs",
+  "navigation.sections",
+  "navigation.expand",
+  "navigation.top",
+  "navigation.footer",
+  "search.suggest",
+  "search.highlight",
+  "content.tabs.link",
+  "content.code.copy",
+  "content.code.annotate",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.snippets]
+
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+  { name = "mermaid", class = "mermaid" },
+]
+
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.critic]
+[project.markdown_extensions.pymdownx.caret]
+[project.markdown_extensions.pymdownx.keys]
+[project.markdown_extensions.pymdownx.mark]
+[project.markdown_extensions.pymdownx.tilde]
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions.def_list]
+
+[project.markdown_extensions.toc]
+permalink = true
+
+[project.extra]
+generator = false
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/Twoday-GDAI"

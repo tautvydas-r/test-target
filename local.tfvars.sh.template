@@ -1,0 +1,39 @@
+#!/bin/bash
+# Template for local development environment variables
+# Copy this file to local.tfvars.sh and fill in your values:
+#   cp local.tfvars.sh.template local.tfvars.sh
+#
+# Then source it before running terragrunt:
+#   source local.tfvars.sh
+#
+# IMPORTANT: Never commit local.tfvars.sh to source control!
+
+# Authentication
+# Local development uses your own Azure identity via `az login` (no service
+# principal). The azurerm and databricks providers read your Azure CLI session,
+# so no client ID or secret is needed here.
+export ARM_TENANT_ID=
+export ARM_SUBSCRIPTION_ID=
+
+# Remote State Configuration
+export REMOTE_STATE_RESOURCE_GROUP=
+export REMOTE_STATE_STORAGE_ACCOUNT=
+export REMOTE_STATE_STORAGE_CONTAINER=tfstate
+
+# Deployment Configuration
+export TARGET_ENVIRONMENT=dev # dev, test, or prod
+export REGION=northeurope
+
+# Databricks-specific Configuration
+export DATABRICKS_ACCOUNT_ID=
+export DATABRICKS_METASTORE_ID= # Optional: set to use existing metastore, leave empty to create new
+
+# Network Configuration
+export CIDR_VNET=10.0.0.0/16
+export CIDR_PUBLIC_SUBNET=10.0.1.0/24
+export CIDR_PRIVATE_SUBNET=10.0.2.0/24
+
+# Additional Network Configuration for Private Endpoints Setup
+export PRIVATE_ENDPOINT_SETUP=
+export CIDR_PRIVATE_ENDPOINT_SUBNET=10.0.3.0/24
+export AZURE_SERVICES_BYPASS_FOR_KEY_VAULT=

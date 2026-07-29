@@ -1,0 +1,115 @@
+name: Terragrunt Multi-Environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_dev:
+        description: "Deploy to DEV"
+        required: false
+        default: true
+        type: boolean
+      deploy_test:
+        description: "Deploy to TEST"
+        required: false
+        default: false
+        type: boolean
+      deploy_prod:
+        description: "Deploy to PROD"
+        required: false
+        default: false
+        type: boolean
+      unit:
+        description: "Unit to deploy"
+        required: true
+        default: "Entire stack"
+        type: choice
+        options:
+          - Metastore unit
+          - Resource Group and Workspace unit
+          - Workspace Config unit
+          - Domain unit
+          - Entire stack
+      domain:
+        description: "Domain to deploy (e.g., gdai-internal). Only used when unit is 'Domain unit'."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  # ── DEV ──
+  plan-dev:
+    if: ${{ inputs.deploy_dev == true || (github.event_name == 'push') }}
+    name: >-
+      Plan ${{ (inputs.unit == 'Domain unit') && (inputs.domain || 'gdai-internal') || (inputs.unit || 'Entire stack') }} / dev
+    uses: ./.github/workflows/terragrunt-plan.yml
+    with:
+      environment: dev
+      domain: ${{ inputs.domain || 'gdai-internal' }}
+      unit: ${{ inputs.unit || 'Entire stack' }}
+    secrets: inherit
+
+  apply-dev:
+    if: ${{ always() && (inputs.deploy_dev == true || github.event_name == 'push') && needs.plan-dev.result == 'success' }}
+    needs: plan-dev
+    name: >-
+      Apply ${{ (inputs.unit == 'Domain unit') && (inputs.domain || 'gdai-internal') || (inputs.unit || 'Entire stack') }} / dev
+    uses: ./.github/workflows/terragrunt-apply.yml
+    with:
+      environment: dev
+      domain: ${{ inputs.domain || 'gdai-internal' }}
+      unit: ${{ inputs.unit || 'Entire stack' }}
+    secrets: inherit
+
+  # ── TEST ──
+  plan-test:
+    if: ${{ always() && inputs.deploy_test == true && (needs.apply-dev.result == 'success' || needs.apply-dev.result == 'skipped') }}
+    needs: apply-dev
+    name: >-
+      Plan ${{ (inputs.unit == 'Domain unit') && (inputs.domain || 'gdai-internal') || (inputs.unit || 'Entire stack') }} / test
+    uses: ./.github/workflows/terragrunt-plan.yml
+    with:
+      environment: test
+      domain: ${{ inputs.domain || 'gdai-internal' }}
+      unit: ${{ inputs.unit || 'Entire stack' }}
+    secrets: inherit
+
+  apply-test:
+    if: ${{ always() && inputs.deploy_test == true && needs.plan-test.result == 'success' }}
+    needs: plan-test
+    name: >-
+      Apply ${{ (inputs.unit == 'Domain unit') && (inputs.domain || 'gdai-internal') || (inputs.unit || 'Entire stack') }} / test
+    uses: ./.github/workflows/terragrunt-apply.yml
+    with:
+      environment: test
+      domain: ${{ inputs.domain || 'gdai-internal' }}
+      unit: ${{ inputs.unit || 'Entire stack' }}
+    secrets: inherit
+
+  # ── PROD ──
+  plan-prod:
+    if: ${{ always() && inputs.deploy_prod == true && (needs.apply-test.result == 'success' || needs.apply-test.result == 'skipped') }}
+    needs: apply-test
+    name: >-
+      Plan ${{ (inputs.unit == 'Domain unit') && (inputs.domain || 'gdai-internal') || (inputs.unit || 'Entire stack') }} / prod
+    uses: ./.github/workflows/terragrunt-plan.yml
+    with:
+      environment: prod
+      domain: ${{ inputs.domain || 'gdai-internal' }}
+      unit: ${{ inputs.unit || 'Entire stack' }}
+    secrets: inherit
+
+  apply-prod:
+    if: ${{ always() && inputs.deploy_prod == true && needs.plan-prod.result == 'success' }}
+    needs: plan-prod
+    name: >-
+      Apply ${{ (inputs.unit == 'Domain unit') && (inputs.domain || 'gdai-internal') || (inputs.unit || 'Entire stack') }} / prod
+    uses: ./.github/workflows/terragrunt-apply.yml
+    with:
+      environment: prod
+      domain: ${{ inputs.domain || 'gdai-internal' }}
+      unit: ${{ inputs.unit || 'Entire stack' }}
+    secrets: inherit

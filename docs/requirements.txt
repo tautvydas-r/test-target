@@ -1,0 +1,2 @@
+# Zensical - successor to MkDocs Material
+zensical>=0.0.17

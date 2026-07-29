@@ -1,0 +1,45 @@
+{
+  "name": "GDAI Databricks Platform Foundation Accelerator",
+
+  // Pulls a pre-built base image for maximum boot speed and stability  
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+
+  // Install the latest stable versions of the tools from their official sources 
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "version": "2.88.0"   // Find the latest and stable version of Azure CLI at https://github.com/Azure/azure-cli/releases
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "2.96.0"   // Find the latest and stable version of GitHub CLI at https://github.com/cli/cli/releases
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12", // Find the latest and stable version of Python at https://www.python.org/downloads/
+      // The official Python feature handles isolated tool installation automatically.
+      // Specifying "zensical" under modules eliminates the need to manually create a local .venv folder, keeping your workspace clean and organized.
+      "installTools": true,
+      "toolsToInstall": ["zensical==0.0.50"] // Find the latest and stable version of Zensical at https://github.com/zensical/zensical/releases
+    },
+    "ghcr.io/devcontainers/features/terraform:1": {
+      "version": "1.15.8",  // Find the latest and stable version of Terraform at https://releases.hashicorp.com/terraform/
+      "terragrunt": "1.1.1" // Find the latest and stable version of Terragrunt at https://github.com/gruntwork-io/terragrunt/releases
+    }
+  },
+
+  // Cache folders for Terragrunt and Terraform to improve performance and avoid re-downloading modules and provider plugins on every container restart
+  "containerEnv": {
+    "TG_DOWNLOAD_DIR": "/home/vscode/.terragrunt-cache",
+    "TF_PLUGIN_CACHE_DIR": "/home/vscode/.terraform.d/plugin-cache"
+  },
+
+  // Mount cache folders to named volumes for better performance
+    "mounts": [
+    "source=terragrunt-cache,target=/home/vscode/.terragrunt-cache,type=volume",
+    "source=terraform-cache,target=/home/vscode/.terraform.d/plugin-cache,type=volume"
+  ],
+  
+  // Triggers automated runtime tasks immediately after container creation and feeds the script directly into the container's built-in Bash interpreter shell
+  "postCreateCommand": "bash ${containerWorkspaceFolder}/.devcontainer/post-create.sh",
+
+  // Publishes listed ports locally when the container is running
+  "appPort": [8000]
+}

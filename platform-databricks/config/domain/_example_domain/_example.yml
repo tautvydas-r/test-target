@@ -1,0 +1,273 @@
+##############################################
+# Domain Configuration - EXAMPLE
+##############################################
+# This file documents all possible fields for a domain config.
+# Copy this file as {environment}.yml (e.g. dev.yml, prod.yml) under
+# config/domain/{domain-name}/ and fill in the values for your environment.
+#
+# Only include the resource types you need in enabled_resources.
+# Empty sections (catalogs, clusters, etc.) are safe to leave as-is.
+
+# Which resource types are enabled for this domain
+# Only resources listed here will be created
+enabled_resources:
+  - catalogs              # Unity Catalog catalogs, storage containers, external locations
+  - schemas               # Schemas within catalogs
+  - external_locations    # External locations for catalogs and custom schema storage
+  - grants                # Catalog, schema, and external location grants
+  - clusters              # All-purpose compute clusters
+  - instance_pools        # Instance pools for faster cluster startup
+  - sql_warehouses        # SQL warehouses for BI and SQL workloads
+  - secret_scopes         # Databricks secret scopes backed by Key Vault
+  - notification_destinations  # Notification destinations (e.g. Teams webhooks)
+
+############
+# Catalogs #
+############
+# Each catalog creates:
+# - A storage container in the platform storage account
+# - A storage credential (shared across catalogs in this domain)
+# - The Unity Catalog catalog itself (name is appended with _{env})
+# - A storage container in the UC storage account (named after the catalog)
+# - Catalog storage_root points to the container root (UC manages __unitystorage/ internally)
+# - Optional: grants on the catalog
+# - Optional: schemas with their own grants
+# - Optional: landing zone external location at /landing/ folder for user file access
+catalogs:
+  - name: "my_domain"
+    comment: "Catalog for my domain data"
+    # Set to true to create an external location at /landing/ in this catalog's container
+    # Users can access files here without touching UC internals (__unitystorage/)
+    landing_zone_external_location: true
+    # Grants on the landing zone external location (only used when landing_zone_external_location is true)
+    landing_zone_external_location_grants:
+      - principal: "MyProject-Admins"
+        privileges: ["ALL PRIVILEGES"]
+      - principal: "MyProject-Developers"
+        privileges: ["READ FILES", "WRITE FILES"]
+    grants:
+      - principal: "MyProject-Admins"
+        privileges: ["ALL PRIVILEGES", "MANAGE"]
+      - principal: "MyProject-Developers"
+        privileges: ["USE CATALOG", "USE SCHEMA", "SELECT", "CREATE SCHEMA", "CREATE TABLE", "MODIFY"]
+      - principal: "MyProject-Readers"
+        privileges: ["USE CATALOG", "USE SCHEMA", "SELECT"]
+    schemas:
+      - name: bronze
+        comment: "Raw data landing zone"
+        grants:
+          - principal: "MyProject-Developers"
+            privileges: ["USE SCHEMA", "SELECT", "MODIFY", "CREATE TABLE"]
+        # Optional: override the default storage location for this schema
+        storage_root: "abfss://custom-container@otherstorageaccount.dfs.core.windows.net/bronze"
+      - name: silver
+        comment: "Cleansed and conformed data"
+        grants:
+          - principal: "MyProject-Developers"
+            privileges: ["USE SCHEMA", "SELECT", "MODIFY", "CREATE TABLE"]
+      - name: gold
+        comment: "Business-ready aggregated data"
+        grants:
+          - principal: "MyProject-Developers"
+            privileges: ["ALL PRIVILEGES", "MANAGE"]
+          - principal: "MyProject-Readers"
+            privileges: ["USE SCHEMA", "SELECT"]
+
+######################
+# External Locations #
+######################
+# Standalone external locations for accessing data outside the UC-managed storage account
+# (e.g., landing zone storage, cross-account access, shared data)
+# Uses the shared storage credential (access connector managed identity)
+# The access connector must have Storage Blob Data Contributor on the target storage account
+external_locations:
+  - name: "landing-zone-raw"
+    url: "abfss://raw@stlandingzonedev01.dfs.core.windows.net/"
+    comment: "Landing zone for raw data files"
+    read_only: false
+    grants:
+      - principal: "MyProject-Admins"
+        privileges: ["ALL PRIVILEGES"]
+      - principal: "MyProject-Developers"
+        privileges: ["READ FILES", "WRITE FILES"]
+  - name: "landing-zone-archive"
+    url: "abfss://archive@stlandingzonedev01.dfs.core.windows.net/"
+    comment: "Landing zone archive"
+    read_only: true
+    grants:
+      - principal: "MyProject-Admins"
+        privileges: ["ALL PRIVILEGES"]
+      - principal: "MyProject-Readers"
+        privileges: ["READ FILES"]
+
+############
+# Clusters #
+############
+# All-purpose compute clusters
+# spark_version: controls which Databricks Runtime to use
+#   latest: true/false - use the latest available version
+#   long_term_support: true/false - prefer LTS versions
+# node_type: controls the VM size selection
+#   min_cores: minimum number of CPU cores
+#   gb_per_core: minimum GB of RAM per core
+#   category: "General Purpose", "Memory Optimized", "Compute Optimized", etc.
+# data_security_mode: "USER_ISOLATION", "SINGLE_USER", "NO_ISOLATION"
+clusters:
+  - name: "default_cluster"
+    spark_version:
+      latest: true
+      long_term_support: true
+    node_type:
+      min_cores: 4
+      gb_per_core: 4
+      category: "General Purpose"
+    autotermination_minutes: 10
+    min_workers: 1
+    max_workers: 4
+    data_security_mode: "USER_ISOLATION"
+    wait_for_cluster_startup: false
+    # Optional: wheel libraries to install on the cluster
+    whl_libraries:
+      - "dbfs:/path/to/library.whl"
+    # Optional: resource-level tags merged on top of platform tags (resource-level wins on key conflicts)
+    custom_tags:
+      Team: "data-engineering"
+      CostAllocation: "domain-x"
+    grants:
+      - group_name: "MyProject-Admins"
+        permission_level: "CAN_MANAGE"
+      - group_name: "MyProject-Developers"
+        permission_level: "CAN_ATTACH_TO"
+      - group_name: "MyProject-Readers"
+        permission_level: "CAN_ATTACH_TO"
+  - name: "high_memory_cluster"
+    spark_version:
+      latest: true
+      long_term_support: true
+    node_type:
+      min_cores: 8
+      gb_per_core: 8
+      category: "Memory Optimized"
+    autotermination_minutes: 15
+    min_workers: 2
+    max_workers: 8
+    data_security_mode: "USER_ISOLATION"
+    wait_for_cluster_startup: false
+    grants:
+      - group_name: "MyProject-Admins"
+        permission_level: "CAN_MANAGE"
+      - group_name: "MyProject-Developers"
+        permission_level: "CAN_ATTACH_TO"
+
+##################
+# Instance Pools #
+##################
+# Pre-allocated VMs for faster cluster startup
+# availability: "ON_DEMAND_AZURE" or "SPOT_WITH_FALLBACK_AZURE"
+# spot_bid_max_price: max price for spot instances (only with SPOT availability)
+instance_pools:
+  - name: "default_pool"
+    spark_version:
+      latest: true
+      long_term_support: true
+    node_type:
+      min_cores: 4
+      gb_per_core: 14
+      category: "General Purpose"
+    min_idle_instances: 0
+    max_capacity: 15
+    availability: "ON_DEMAND_AZURE"
+    idle_instance_autotermination_minutes: 15
+    # Optional: resource-level tags merged on top of platform tags (resource-level wins on key conflicts)
+    custom_tags:
+      Team: "data-engineering"
+    grants:
+      - group_name: "MyProject-Admins"
+        permission_level: "CAN_MANAGE"
+      - group_name: "MyProject-Developers"
+        permission_level: "CAN_ATTACH_TO"
+  - name: "spot_pool"
+    spark_version:
+      latest: true
+      long_term_support: true
+    node_type:
+      min_cores: 4
+      gb_per_core: 8
+      category: "General Purpose"
+    min_idle_instances: 0
+    max_capacity: 20
+    availability: "SPOT_WITH_FALLBACK_AZURE"
+    spot_bid_max_price: -1
+    idle_instance_autotermination_minutes: 10
+    # Optional: resource-level tags merged on top of platform tags (resource-level wins on key conflicts)
+    custom_tags:
+      Team: "data-engineering"
+    grants:
+      - group_name: "MyProject-Admins"
+        permission_level: "CAN_MANAGE"
+      - group_name: "MyProject-Developers"
+        permission_level: "CAN_ATTACH_TO"
+
+##################
+# SQL Warehouses #
+##################
+# Databricks SQL warehouses for BI and SQL workloads
+# cluster_size: "2X-Small", "X-Small", "Small", "Medium", "Large", "X-Large", "2X-Large", "3X-Large", "4X-Large"
+# enable_serverless_compute: true uses serverless SQL warehouses (recommended)
+sql_warehouses:
+  - name: "SQL Warehouse"
+    cluster_size: "2X-Small"
+    min_num_clusters: 1
+    max_num_clusters: 2
+    enable_serverless_compute: true
+    auto_stop_mins: 1
+    # Optional: resource-level tags merged on top of platform tags (resource-level wins on key conflicts)
+    custom_tags:
+      Team: "analytics"
+    grants:
+      - group_name: "MyProject-Admins"
+        permission_level: "CAN_MANAGE"
+      - group_name: "MyProject-Developers"
+        permission_level: "CAN_USE"
+      - group_name: "MyProject-Readers"
+        permission_level: "CAN_USE"
+  - name: "ETL Warehouse"
+    cluster_size: "Small"
+    min_num_clusters: 1
+    max_num_clusters: 4
+    enable_serverless_compute: true
+    auto_stop_mins: 5
+    # Optional: resource-level tags merged on top of platform tags (resource-level wins on key conflicts)
+    custom_tags:
+      Team: "data-engineering"
+    grants:
+      - group_name: "MyProject-Admins"
+        permission_level: "CAN_MANAGE"
+      - group_name: "MyProject-Developers"
+        permission_level: "CAN_USE"
+
+#################
+# Secret Scopes #
+#################
+# Key Vault-backed secret scopes with ACL grants
+# Each scope is backed by the Key Vault from the rg-and-workspace module
+# permission: "READ", "WRITE", or "MANAGE"
+secret_scopes:
+  - name: "my-domain-secret-scope"
+    acls:
+      - principal: "MyProject-Admins"
+        permission: "MANAGE"
+      - principal: "MyProject-Developers"
+        permission: "WRITE"
+      - principal: "MyProject-Readers"
+        permission: "READ"
+
+#############################
+# Notification Destinations #
+#############################
+# Destinations for Databricks alerts and notifications
+# destination_kind: "MICROSOFT_TEAMS", "SLACK", "EMAIL", "PAGERDUTY", "WEBHOOK"
+notification_destinations:
+  - name: "Team Alerts - Teams"
+    destination_kind: "MICROSOFT_TEAMS"
+    teams_url: "https://outlook.office.com/webhook/example-webhook-url"

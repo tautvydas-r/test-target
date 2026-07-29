@@ -1,0 +1,116 @@
+/* Twoday Brand Colors */
+:root > * {
+  --md-accent-fg-color: #FF6B35;
+  --md-accent-fg-color--transparent: rgba(255, 107, 53, 0.1);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-accent-fg-color: #FF8F66;
+}
+
+/* Header - Black background, white text */
+.md-header {
+  background: #1a1a1a !important;
+  color: white;
+}
+
+.md-header a,
+.md-header .md-header__button,
+.md-header .md-header__title,
+.md-header .md-icon {
+  color: white !important;
+}
+
+/* Navigation tabs - Black background, white text */
+.md-tabs {
+  background: #1a1a1a !important;
+}
+
+.md-tabs__link {
+  color: white !important;
+  opacity: 0.85;
+}
+
+.md-tabs__link--active,
+.md-tabs__link:hover {
+  color: white !important;
+  opacity: 1;
+}
+
+/* Search box - Always white background */
+.md-search,
+.md-search__form,
+.md-search__input {
+  background: white !important;
+  color: #000000 !important;
+  border-radius: 4px !important;
+}
+
+/* Search button */
+.md-search__button {
+  color: #000000 !important;
+  background: white !important;
+}
+
+/* Search icon (::before) - Pure black */
+.md-search__button::before {
+  filter: brightness(0) !important;
+  opacity: 1 !important;
+}
+
+/* Search shortcut ⌘+K (::after) */
+.md-search__button::after {
+  color: #000000 !important;
+  background-color: #e8e8e8 !important;
+  border-color: #ccc !important;
+  opacity: 1 !important;
+}
+
+/* Theme toggle button - white icon */
+.md-header__button:not(.md-logo) svg {
+  color: white !important;
+  fill: white !important;
+}
+
+/* Logo sizing */
+.md-header__button.md-logo img {
+  height: 1.5rem;
+  width: auto;
+}
+
+/* Page background */
+body {
+  background: url('../visuals/Twoday-Desktop-Backgrounds/olive-gradient-1920.jpg') center/cover fixed,
+              linear-gradient(135deg, #6B8E23 0%, #556B2F 50%, #1a1a1a 100%);
+}
+
+/* Main container transparent for background */
+.md-main {
+  background: transparent;
+}
+
+/* Content area - semi-transparent white */
+.md-content {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+/* Sidebar */
+.md-sidebar {
+  background: transparent;
+}
+
+.md-sidebar__scrollwrap {
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 8px;
+}
+
+/* Dark mode adjustments */
+[data-md-color-scheme="slate"] .md-content {
+  background: rgba(30, 30, 30, 0.9);
+}
+
+[data-md-color-scheme="slate"] .md-sidebar__scrollwrap {
+  background: rgba(30, 30, 30, 0.85);
+}

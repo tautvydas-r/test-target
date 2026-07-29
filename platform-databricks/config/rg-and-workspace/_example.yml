@@ -1,0 +1,179 @@
+##############################################
+# Workspace Platform Configuration - EXAMPLE #
+##############################################
+# This file documents all possible fields for the rg-and-workspace config.
+# Copy this file as {environment}.yml (e.g. dev.yml, prod.yml) and fill in
+# the values for your environment.
+#
+# Only include the sections relevant to your setup:
+# - network.nsp: only needed when PRIVATE_ENDPOINT_SETUP=0 (NSP approach)
+# - network.private_endpoints: only needed when PRIVATE_ENDPOINT_SETUP=1 (PE approach)
+# - network.private_endpoints.adf_*: only needed when PE approach AND adf.deploy_adf=true
+# - adf.adf_vsts_configuration: only needed when adf.deploy_adf=true and you want git integration
+
+##################
+# Resource Group #
+##################
+resource_group:
+  name: "rg-myproject-dev-01"
+
+#############
+# Key Vault #
+#############
+key_vault:
+  name: "kv-myproject-dev-01"
+  # Azure AD groups and their Key Vault RBAC roles
+  rbac_assignments:
+    - display_name: "MyProject-Admins"
+      role: "Key Vault Administrator"
+    - display_name: "MyProject-Developers"
+      role: "Key Vault Secrets Officer"
+    - display_name: "MyProject-Readers"
+      role: "Key Vault Secrets User"
+  # IP addresses allowed through the Key Vault firewall
+  ip_rules:
+    - "203.0.113.10"
+    - "198.51.100.0/24"
+
+###################
+# Storage Account #
+###################
+storage_account:
+  name: "stmyprojectdev01"
+  # Azure AD groups and their Storage Account RBAC roles
+  rbac_assignments:
+    - display_name: "MyProject-Admins"
+      role: "Storage Blob Data Contributor"
+    - display_name: "MyProject-Readers"
+      role: "Storage Blob Data Reader"
+  # IP addresses allowed through the Storage Account firewall
+  ip_rules:
+    - "203.0.113.10"
+  # Custom blob containers with optional container-level RBAC
+  # Omit or set to [] if no custom containers are needed
+  custom_containers:
+    - name: "raw"
+      container_access_type: "private"
+      rbac_assignments:
+        - display_name: "MyProject-Admins"
+          role: "Storage Blob Data Contributor"
+        - display_name: "MyProject-Readers"
+          role: "Storage Blob Data Reader"
+    - name: "curated"
+      container_access_type: "private"
+      rbac_assignments:
+        - display_name: "MyProject-Admins"
+          role: "Storage Blob Data Contributor"
+
+######################
+# Azure Data Factory #
+######################
+adf:
+  # Set to true to deploy Azure Data Factory
+  deploy_adf: true
+  # ADF resource name (required when deploy_adf is true)
+  name: "adf-myproject-dev-01"
+  # Optional: Azure DevOps git integration for ADF
+  # Omit or set to null if git integration is not needed
+  adf_vsts_configuration:
+    azure_devops_org_name: "my-org"
+    azure_devops_project_name: "my-project"
+    azure_devops_repository_name: "adf-repo"
+    collaboration_branch_name: "main"
+    root_folder: "/adf"
+    publishing_enabled: true
+
+########################
+# Databricks Workspace #
+########################
+databricks_workspace:
+  name: "dbw-myproject-dev-01"
+  # Managed resource group created by Databricks
+  managed_rg_name: "rg-mng-myproject-dev-01"
+  # Workspace-level permission assignments for Azure AD groups
+  # Used by the workspace-config module to grant workspace access
+  workspace_grants:
+    MyProject-Admins:
+      permissions: ["ADMIN"]
+    MyProject-Developers:
+      permissions: ["USER"]
+  # Network Connectivity Config name (required when PRIVATE_ENDPOINT_SETUP=1)
+  # Omit or set to null when not using private endpoints
+  ncc: "ncc-myproject-dev-01"
+
+###############################
+# Databricks Access Connector #
+###############################
+# Managed identity used by Unity Catalog to access the storage account
+databricks_access_connector:
+  name: "dbac-myproject-dev-01"
+
+###########
+# Network #
+###########
+network:
+  # Core networking resources - always created
+  core:
+    virtual_network:
+      name: "vnet-myproject-dev-01"
+    public_ip:
+      name: "pip-myproject-dev-01"
+    nat_gateway:
+      name: "ngw-myproject-dev-01"
+    # Databricks public and private subnets (with workspace delegation)
+    public_subnet:
+      name: "sn-myproject-dev-01-public"
+    private_subnet:
+      name: "sn-myproject-dev-01-private"
+    # Network Security Groups for Databricks subnets
+    public_nsg:
+      name: "nsg-myproject-dev-01-public"
+    private_nsg:
+      name: "nsg-myproject-dev-01-private"
+
+  # Network Security Perimeter resources
+  # Only include when PRIVATE_ENDPOINT_SETUP=0 (NSP approach)
+  nsp:
+    perimeter:
+      name: "nsp-myproject-dev-01"
+    profile:
+      name: "nspp-myproject-dev-01"
+    # Inbound access rule allowing Databricks serverless compute
+    access_rule:
+      name: "nsp-ar-dbsrvless-myproject-dev-01"
+
+  # Private Endpoint resources
+  # Only include when PRIVATE_ENDPOINT_SETUP=1 (PE approach)
+  private_endpoints:
+    # Dedicated subnet for private endpoints
+    subnet:
+      name: "sn-myproject-dev-01-private-endpoints"
+    # DNS zone virtual network links
+    dns_zone_link_blob:
+      name: "link-blob-myproject-dev-01"
+    dns_zone_link_dfs:
+      name: "link-dfs-myproject-dev-01"
+    dns_zone_link_vault:
+      name: "link-vault-myproject-dev-01"
+    # Storage Account private endpoints (blob and dfs)
+    storage_blob_pe:
+      name: "pe-st-blob-myproject-dev-01"
+    storage_blob_psc:
+      name: "psc-st-blob-myproject-dev-01"
+    storage_dfs_pe:
+      name: "pe-st-dfs-myproject-dev-01"
+    storage_dfs_psc:
+      name: "psc-st-dfs-myproject-dev-01"
+    # Key Vault private endpoint
+    key_vault_pe:
+      name: "pe-kv-myproject-dev-01"
+    key_vault_psc:
+      name: "psc-kv-myproject-dev-01"
+    # ADF managed private endpoints
+    # Only include when PRIVATE_ENDPOINT_SETUP=1 AND adf.deploy_adf=true
+    adf_storage_blob_pe:
+      name: "adf-mpe-st-blob-myproject-dev-01"
+    adf_storage_dfs_pe:
+      name: "adf-mpe-st-dfs-myproject-dev-01"
+    adf_key_vault_pe:
+      name: "adf-mpe-kv-myproject-dev-01"
